@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101a17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Min Utgiftskoll</title>
+<style>
+:root{color-scheme:dark;--bg:#101a17;--panel:#192722;--panel2:#22342c;--text:#f2f7f3;--muted:#a9b9af;--green:#a6e3b4;--line:#30443a;--red:#ffaaa4}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#14221c,#0d1512 55%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:620px;margin:auto;padding:22px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 20px}
+h1{font-size:21px;letter-spacing:.06em;margin:0} .month{background:var(--panel2);border:1px solid var(--line);color:var(--green);border-radius:999px;padding:8px 12px;font-size:13px}
+.hero{background:linear-gradient(135deg,#203b2d,#1a2a23);border:1px solid #3c5a47;border-radius:22px;padding:22px;margin-bottom:22px}
+.eyebrow{font-size:11px;letter-spacing:.12em;color:#bfd0c3;font-weight:700}.total{font-size:clamp(30px,8vw,42px);font-weight:750;margin:8px 0 4px;letter-spacing:-.04em}.sub{color:#bfd0c3;font-size:13px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:22px 2px 12px}.sectionhead h2{font-size:17px;margin:0}.count{color:var(--muted);font-size:12px}
+.list{display:grid;gap:9px}.item{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px 12px}
+.day{width:42px;height:42px;border-radius:13px;background:var(--panel2);display:grid;place-items:center;color:var(--green);font-weight:750;font-size:14px;flex:none}
+.details{min-width:0;flex:1}.name{font-weight:650;font-size:14px}.category{font-size:12px;color:var(--muted);margin-top:3px}.amount{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.actions{display:flex;gap:5px;margin-left:4px}.iconbtn{border:0;background:transparent;color:var(--muted);font-size:17px;padding:5px;cursor:pointer}
+.add{width:100%;margin-top:12px;border:1px dashed #668372;background:transparent;color:var(--green);border-radius:15px;padding:14px;font-weight:700;font-size:15px}
+.note{color:var(--muted);font-size:12px;line-height:1.5;margin:14px 3px}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:5;padding:18px;align-items:center;justify-content:center}.modal.open{display:flex}.dialog{width:min(100%,440px);background:#1a2922;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px #0008}.dialog h2{margin:0 0 15px;font-size:19px}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}input,select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#101a15;color:var(--text);font:inherit}
+.check{display:flex;align-items:center;gap:9px;margin:14px 0;color:var(--text);font-size:13px}.check input{width:auto}
+.buttons{display:flex;gap:9px;margin-top:18px}.btn{border:0;border-radius:12px;padding:12px 15px;font-weight:700;cursor:pointer;flex:1}.primary{background:var(--green);color:#102017}.secondary{background:var(--panel2);color:var(--text)}
+.empty{padding:22px;text-align:center;color:var(--muted);background:var(--panel);border-radius:15px}
+footer{color:#809187;text-align:center;font-size:11px;margin-top:25px}
+</style>
+<meta name="description" content="Din privata budgetöversikt på telefonen.">
+</head>
+<body>
+<main>
+ <div class="top"><h1>MIN UTGIFTSKOLL</h1><div class="month" id="monthLabel"></div></div>
+ <section class="hero"><div class="eyebrow">REGISTRERADE MÅNADSUTGIFTER</div><div class="total" id="total">0 kr</div><div class="sub" id="count">0 utgifter</div></section>
+ <div class="sectionhead"><h2>Betalningar</h2><span class="count">Sorterade efter datum</span></div>
+ <section class="list" id="list"></section>
+ <button class="add" id="addBtn">＋ Lägg till utgift</button>
+ <p class="note">Uppgifterna sparas lokalt i webbläsaren på den här enheten. Rensa inte webbläsarens webbplatsdata om du vill behålla budgeten. Beloppen är förifyllda från din lista och kan ändras.</p>
+ <footer>MIN UTGIFTSKOLL · PRIVAT PÅ DIN ENHET</footer>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+ <div class="dialog">
+  <h2 id="formTitle">Lägg till utgift</h2>
+  <form id="expenseForm">
+   <input type="hidden" id="editId">
+   <label for="expenseName">Namn</label><input id="expenseName" required maxlength="60" placeholder="Ex. Spotify">
+   <label for="expenseCategory">Kategori</label><input id="expenseCategory" maxlength="60" placeholder="Ex. Abonnemang">
+   <label for="expenseAmount">Belopp (kr)</label><input id="expenseAmount" required type="number" min="0" step="0.01" inputmode="decimal" placeholder="149">
+   <label for="expenseDay">Betalningsdag</label><input id="expenseDay" required type="number" min="1" max="31" step="1" value="1">
+   <label class="check"><input type="checkbox" id="recurring" checked> Återkommer varje månad</label>
+   <div class="buttons"><button type="button" class="btn secondary" id="cancelBtn">Avbryt</button><button type="submit" class="btn primary">Spara</button></div>
+   <button type="button" id="deleteBtn" class="btn secondary" style="display:none;width:100%;margin-top:9px;color:#ffaaa4">Ta bort utgift</button>
+  </form>
+ </div>
+</div>
+<script>
+const seed=[
+ {id:"a1",name:"Gjensidige",category:"Bilförsäkring",amount:591,day:1,recurring:true},
+ {id:"a2",name:"Spotify",category:"Musik",amount:149,day:11,recurring:true},
+ {id:"a3",name:"Folksam",category:"Försäkring",amount:573,day:24,recurring:true},
+ {id:"a4",name:"Vimla",category:"Telefonabonnemang",amount:210,day:28,recurring:true},
+ {id:"a5",name:"Nordic Wellness",category:"Gym",amount:209,day:28,recurring:true},
+ {id:"a6",name:"Claude",category:"AI",amount:257.49,day:30,recurring:true},
+ {id:"a7",name:"Parkering",category:"Parkering",amount:375,day:30,recurring:true}
+];
+const key="min-utgiftskoll-v1";
+let expenses;
+try{const saved=localStorage.getItem(key);expenses=saved?JSON.parse(saved):seed}catch(e){expenses=seed}
+if(!Array.isArray(expenses))expenses=seed;
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat("sv-SE",{style:"currency",currency:"SEK"}).format(n);
+function persist(){localStorage.setItem(key,JSON.stringify(expenses));render()}
+function render(){
+ const now=new Date();$("monthLabel").textContent=new Intl.DateTimeFormat("sv-SE",{month:"long",year:"numeric"}).format(now);
+ const total=expenses.reduce((s,x)=>s+Number(x.amount||0),0);
+ $("total").textContent=money(total);$("count").textContent=expenses.length+" registrerade utgifter";
+ const list=$("list");list.innerHTML="";
+ [...expenses].sort((a,b)=>a.day-b.day||a.name.localeCompare(b.name,"sv")).forEach(x=>{
+  const el=document.createElement("article");el.className="item";
+  const day=document.createElement("div");day.className="day";day.textContent=x.day+":e";
+  const details=document.createElement("div");details.className="details";
+  const name=document.createElement("div");name.className="name";name.textContent=x.name;
+  const cat=document.createElement("div");cat.className="category";cat.textContent=(x.category||"Övrigt")+(x.recurring?" · varje månad":" · engångsutgift");
+  details.append(name,cat);
+  const amount=document.createElement("div");amount.className="amount";amount.textContent=money(Number(x.amount));
+  const actions=document.createElement("div");actions.className="actions";
+  const edit=document.createElement("button");edit.className="iconbtn";edit.type="button";edit.setAttribute("aria-label","Ändra "+x.name);edit.textContent="✎";edit.onclick=()=>openForm(x.id);
+  actions.append(edit);el.append(day,details,amount,actions);list.append(el);
+ });
+ if(!expenses.length){list.innerHTML='<div class="empty">Inga utgifter ännu. Lägg till din första utgift.</div>'}
+}
+function openForm(id){
+ const x=expenses.find(v=>v.id===id);$("expenseForm").reset();$("editId").value=x?.id||"";
+ $("formTitle").textContent=x?"Ändra utgift":"Lägg till utgift";
+ $("expenseName").value=x?.name||"";$("expenseCategory").value=x?.category||"";
+ $("expenseAmount").value=x?.amount??"";$("expenseDay").value=x?.day??1;$("recurring").checked=x?.recurring??true;
+ $("deleteBtn").style.display=x?"block":"none";$("modal").classList.add("open");$("expenseName").focus();
+}
+$("addBtn").onclick=()=>openForm();$("cancelBtn").onclick=()=> $("modal").classList.remove("open");
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("open")});
+$("expenseForm").onsubmit=e=>{
+ e.preventDefault();const id=$("editId").value;
+ const item={id:id||("u"+Date.now()),name:$("expenseName").value.trim(),category:$("expenseCategory").value.trim(),amount:Number($("expenseAmount").value),day:Number($("expenseDay").value),recurring:$("recurring").checked};
+ if(!item.name||!Number.isFinite(item.amount)||item.amount<0||item.day<1||item.day>31)return;
+ if(id){expenses=expenses.map(x=>x.id===id?item:x)}else expenses.push(item);
+ persist();$("modal").classList.remove("open");
+};
+$("deleteBtn").onclick=()=>{const id=$("editId").value;if(id&&confirm("Ta bort den här utgiften?")){expenses=expenses.filter(x=>x.id!==id);persist();$("modal").classList.remove("open")}};
+render();
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});</script>
+</body></html>
